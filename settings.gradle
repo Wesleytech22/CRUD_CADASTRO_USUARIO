@@ -1,0 +1,21 @@
+// settings.gradle (Project Settings)
+
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google() // Repositório Maven do Google para as bibliotecas
+        mavenCentral() // Repositório Maven Central para as bibliotecas
+    }
+}
+
+rootProject.name = "App"
+include ':app'
+include ':app'

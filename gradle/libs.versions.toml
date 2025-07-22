@@ -1,0 +1,89 @@
+[versions]
+agp = "8.10.1"
+androidxMaterialIconsExtended = "1.6.8"
+coil = "2.6.0"
+
+composeBom = "2024.04.01" # MANTENHA ESTA VERSÃO ESTÁVEL
+composeBomVersion = "2024.04.00"
+kotlin = "2.0.21"
+coreKtx = "1.16.0"
+junit = "4.13.2"
+junitVersion = "1.2.1"
+espressoCore = "3.6.1"
+lifecycleRuntimeKtx = "2.9.1"
+activityCompose = "1.10.1"
+material3 = "1.3.2" # A versão base do material3 é definida aqui
+material3AdaptiveNavigationSuite = "1.4.0-alpha16"
+materialIconsExtended = "1.6.7" # Esta é uma lib separada, pode ter sua própria versão
+materialIconsExtendedVersion = "1.5.4"
+navigation = "2.9.0"
+navigationCompose = "2.7.7"
+navigationComposeVersion = "2.5.3"
+printerlibrary = "1.0.18"
+runtimeLivedata = "1.8.3"
+navigationComposeJvmstubs = "2.9.2"
+
+[libraries]
+# Compose BOM (versão referenciada)
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+
+# AndroidX Core (versões referenciadas, pois não são gerenciadas pelo Compose BOM)
+androidx-compose-bom-v20240400 = { module = "androidx.compose:compose-bom", version.ref = "composeBomVersion" }
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+
+# Compose UI (VERSÕES GERENCIADAS PELO BOM - SEM version.ref)
+androidx-material-icons-extended-v168 = { module = "androidx.compose.material:material-icons-extended", version.ref = "androidxMaterialIconsExtended" }
+androidx-navigation-compose-v253 = { module = "androidx.navigation:navigation-compose", version.ref = "navigationComposeVersion" }
+androidx-navigation-compose-v277 = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
+androidx-runtime-livedata = { module = "androidx.compose.runtime:runtime-livedata", version.ref = "runtimeLivedata" }
+androidx-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+androidx-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+androidx-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+androidx-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" } # Esta linha já está correta!
+
+# Compose Material3
+androidx-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
+# *** CORRIGIDO AQUI: REMOVIDA A REFERÊNCIA DE VERSÃO PARA O material3-window-size-class ***
+# Deixa o BOM gerenciar a versão para esta biblioteca do Compose Material3.
+androidx-material3-window-size = { group = "androidx.compose.material3", name = "material3-window-size-class" }
+
+# Esta pode ser gerenciada pelo BOM ou ter sua própria versão se for uma alpha/beta.
+# Se for uma versão estável, remova o version.ref para que o BOM gerencie.
+# Por enquanto, mantendo como você tinha, já que é uma alpha e pode ter uma versão independente.
+androidx-material3-adaptive-navigation-suite = { module = "androidx.compose.material3:material3-adaptive-navigation-suite", version.ref = "material3AdaptiveNavigationSuite" }
+
+# material-icons-extended NÃO é do material3-beta. Se tiver problemas com ela, pode remover version.ref também.
+# Por enquanto, mantendo como você tinha.
+androidx-material-icons-extended = { module = "androidx.compose.material:material-icons-extended", version.ref = "materialIconsExtended" }
+
+# Navigation Compose (versões referenciadas, pois não são gerenciadas pelo Compose BOM diretamente)
+androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
+androidx-navigation-dynamic-features-fragment = { module = "androidx.navigation:navigation-dynamic-features-fragment", version.ref = "navigation" }
+androidx-navigation-fragment = { module = "androidx.navigation:navigation-fragment", version.ref = "navigation" }
+androidx-navigation-ui = { module = "androidx.navigation:navigation-ui", version.ref = "navigation" }
+
+# Coil (versão referenciada)
+coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
+
+# Testing (versões referenciadas)
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
+androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+
+# Other libraries (versão referenciada)
+material-icons-extended = { module = ")androidx.compose.material:material-icons-extended", version.ref = "materialIconsExtendedVersion" }
+material3 = { module = "androidx.compose.material3:material3" }
+printerlibrary = { module = "com.sunmi:printerlibrary", version.ref = "printerlibrary" }
+ui = { module = "androidx.compose.ui:ui" }
+ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
+ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+androidx-navigation-compose-jvmstubs = { group = "androidx.navigation", name = "navigation-compose-jvmstubs", version.ref = "navigationComposeJvmstubs" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
