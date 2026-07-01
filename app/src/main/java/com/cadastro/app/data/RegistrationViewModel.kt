@@ -1,18 +1,19 @@
 package com.cadastro.app.data
 
 import android.app.Application
-import android.content.Context
-import android.content.SharedPreferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
+import com.cadastro.app.data.db.AppDatabase
+import com.cadastro.app.data.db.RegistrationDao
+import com.cadastro.app.data.db.toDomain
+import com.cadastro.app.data.db.toEntity
+import com.cadastro.app.util.isValidCpf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
-
-const val KEY_REGISTRATIONS_COUNT = "registrations_count"
 
 // Definição dos eventos que o ViewModel pode emitir
 sealed class RegistrationEvent {
@@ -22,9 +23,8 @@ sealed class RegistrationEvent {
 
 class RegistrationViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val PREFS_NAME = "RegistrationPrefs"
-    private val sharedPreferences: SharedPreferences =
-        application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val registrationDao: RegistrationDao =
+        AppDatabase.getInstance(application).registrationDao()
 
     private val _allRegistrations = MutableLiveData<List<RegistrationData>>()
     val allRegistrations: LiveData<List<RegistrationData>> = _allRegistrations
@@ -38,36 +38,35 @@ class RegistrationViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun addRegistration(registration: RegistrationData) {
+        if (!isValidCpf(registration.documentscpf)) {
+            sendEvent(RegistrationEvent.Error("Erro: CPF inválido."))
+            return
+        }
+
         val newRegistrationWithId = registration.copy(id = UUID.randomUUID().toString())
 
         if (isCpfRegistered(newRegistrationWithId.documentscpf)) {
-            viewModelScope.launch {
-                _eventChannel.send(RegistrationEvent.Error("Erro: CPF já cadastrado."))
-            }
+            sendEvent(RegistrationEvent.Error("Erro: CPF já cadastrado."))
             return
         }
         if (isEmailRegistered(newRegistrationWithId.email)) {
-            viewModelScope.launch {
-                _eventChannel.send(RegistrationEvent.Error("Erro: Email já cadastrado."))
-            }
+            sendEvent(RegistrationEvent.Error("Erro: Email já cadastrado."))
             return
         }
 
-        val currentList = _allRegistrations.value.orEmpty().toMutableList()
-        currentList.add(newRegistrationWithId)
-        _allRegistrations.value = currentList
-        saveRegistrations(currentList)
         viewModelScope.launch {
+            registrationDao.insert(newRegistrationWithId.toEntity())
+            val currentList = _allRegistrations.value.orEmpty() + newRegistrationWithId
+            _allRegistrations.value = currentList
             _eventChannel.send(RegistrationEvent.Success("Cadastro salvo com sucesso!"))
         }
     }
 
     fun deleteRegistration(id: String) {
-        val currentList = _allRegistrations.value.orEmpty().toMutableList()
-        val updatedList = currentList.filter { it.id != id }
-        _allRegistrations.value = updatedList
-        saveRegistrations(updatedList)
         viewModelScope.launch {
+            registrationDao.deleteById(id)
+            val updatedList = _allRegistrations.value.orEmpty().filter { it.id != id }
+            _allRegistrations.value = updatedList
             _eventChannel.send(RegistrationEvent.Success("Cadastro excluído com sucesso!"))
         }
     }
@@ -77,94 +76,43 @@ class RegistrationViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun updateRegistration(updatedRegistration: RegistrationData) {
-        val currentList = _allRegistrations.value.orEmpty().toMutableList()
-        val index = currentList.indexOfFirst { it.id == updatedRegistration.id }
-        if (index != -1) {
-            val oldRegistration = currentList[index]
-
-            if (oldRegistration.documentscpf != updatedRegistration.documentscpf &&
-                isCpfRegistered(updatedRegistration.documentscpf, excludeId = updatedRegistration.id)) {
-                viewModelScope.launch {
-                    _eventChannel.send(RegistrationEvent.Error("Erro: O novo CPF já está cadastrado em outro registro."))
-                }
-                return
-            }
-
-            if (oldRegistration.email != updatedRegistration.email &&
-                isEmailRegistered(updatedRegistration.email, excludeId = updatedRegistration.id)) {
-                viewModelScope.launch {
-                    _eventChannel.send(RegistrationEvent.Error("Erro: O novo Email já está cadastrado em outro registro."))
-                }
-                return
-            }
-
-            currentList[index] = updatedRegistration
-            _allRegistrations.value = currentList
-            saveRegistrations(currentList)
-            viewModelScope.launch {
-                _eventChannel.send(RegistrationEvent.Success("Cadastro atualizado com sucesso!"))
-            }
-        }
-    }
-
-
-    private fun saveRegistrations(registrations: List<RegistrationData>) {
-        val editor = sharedPreferences.edit()
-
-        val oldCount = sharedPreferences.getInt(KEY_REGISTRATIONS_COUNT, 0)
-        for (i in 0 until oldCount) {
-            editor.remove("reg_${i}_id")
-            editor.remove("reg_${i}_name")
-            editor.remove("reg_${i}_email")
-            editor.remove("reg_${i}_phone")
-            editor.remove("reg_${i}_address")
-            editor.remove("reg_${i}_cpf")
-            editor.remove("reg_${i}_rg")
+        if (!isValidCpf(updatedRegistration.documentscpf)) {
+            sendEvent(RegistrationEvent.Error("Erro: CPF inválido."))
+            return
         }
 
-        registrations.forEachIndexed { index, reg ->
-            editor.putString("reg_${index}_id", reg.id)
-            editor.putString("reg_${index}_name", reg.name)
-            editor.putString("reg_${index}_email", reg.email)
-            editor.putString("reg_${index}_phone", reg.phone)
-            editor.putString("reg_${index}_address", reg.address)
-            editor.putString("reg_${index}_cpf", reg.documentscpf)
-            editor.putString("reg_${index}_rg", reg.documentsrg)
+        val currentList = _allRegistrations.value.orEmpty()
+        val oldRegistration = currentList.find { it.id == updatedRegistration.id } ?: return
+
+        if (oldRegistration.documentscpf != updatedRegistration.documentscpf &&
+            isCpfRegistered(updatedRegistration.documentscpf, excludeId = updatedRegistration.id)) {
+            sendEvent(RegistrationEvent.Error("Erro: O novo CPF já está cadastrado em outro registro."))
+            return
         }
-        editor.putInt(KEY_REGISTRATIONS_COUNT, registrations.size)
-        editor.apply()
+
+        if (oldRegistration.email != updatedRegistration.email &&
+            isEmailRegistered(updatedRegistration.email, excludeId = updatedRegistration.id)) {
+            sendEvent(RegistrationEvent.Error("Erro: O novo Email já está cadastrado em outro registro."))
+            return
+        }
+
+        viewModelScope.launch {
+            registrationDao.update(updatedRegistration.toEntity())
+            val updatedList = currentList.map { if (it.id == updatedRegistration.id) updatedRegistration else it }
+            _allRegistrations.value = updatedList
+            _eventChannel.send(RegistrationEvent.Success("Cadastro atualizado com sucesso!"))
+        }
     }
 
     private fun loadRegistrations() {
-        val loadedList = mutableListOf<RegistrationData>()
-        val count = sharedPreferences.getInt(KEY_REGISTRATIONS_COUNT, 0)
-
-        for (i in 0 until count) {
-            val id = sharedPreferences.getString("reg_${i}_id", null) ?: continue
-            val name = sharedPreferences.getString("reg_${i}_name", null)
-            val email = sharedPreferences.getString("reg_${i}_email", null)
-            val phone = sharedPreferences.getString("reg_${i}_phone", null)
-            val address = sharedPreferences.getString("reg_${i}_address", null)
-            val cpf = sharedPreferences.getString("reg_${i}_cpf", null)
-            val rg = sharedPreferences.getString("reg_${i}_rg", null)
-
-            if (name == null || email == null || phone == null || cpf == null) {
-                continue
-            }
-
-            loadedList.add(
-                RegistrationData(
-                    id = id,
-                    name = name,
-                    email = email,
-                    phone = phone,
-                    address = address ?: "",
-                    documentscpf = cpf,
-                    documentsrg = rg
-                )
-            )
+        viewModelScope.launch {
+            val loadedList = registrationDao.getAll().map { it.toDomain() }
+            _allRegistrations.value = loadedList
         }
-        _allRegistrations.value = loadedList
+    }
+
+    private fun sendEvent(event: RegistrationEvent) {
+        viewModelScope.launch { _eventChannel.send(event) }
     }
 
     fun isCpfRegistered(cpf: String, excludeId: String? = null): Boolean {
