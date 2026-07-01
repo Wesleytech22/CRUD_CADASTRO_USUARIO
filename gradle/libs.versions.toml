@@ -21,7 +21,6 @@ navigationCompose = "2.7.7"
 navigationComposeVersion = "2.5.3"
 printerlibrary = "1.0.18"
 runtimeLivedata = "1.8.3"
-navigationComposeJvmstubs = "2.9.2"
 room = "2.6.1"
 ksp = "2.0.21-1.0.28"
 
@@ -83,7 +82,6 @@ printerlibrary = { module = "com.sunmi:printerlibrary", version.ref = "printerli
 ui = { module = "androidx.compose.ui:ui" }
 ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
 ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
-androidx-navigation-compose-jvmstubs = { group = "androidx.navigation", name = "navigation-compose-jvmstubs", version.ref = "navigationComposeJvmstubs" }
 
 # Room (persistência local)
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
